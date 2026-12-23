@@ -10,6 +10,7 @@ import matplotlib.pyplot as plt
 import numpy as np
 import pandas as pd
 import seaborn as sns
+from sklearn.base import BaseEstimator
 from sklearn.compose import TransformedTargetRegressor
 from sklearn.ensemble import GradientBoostingRegressor, RandomForestRegressor
 from sklearn.linear_model import LinearRegression, Ridge
@@ -18,6 +19,7 @@ from sklearn.model_selection import KFold, RandomizedSearchCV, cross_validate, t
 from sklearn.pipeline import Pipeline
 from sklearn.tree import DecisionTreeRegressor
 
+from src.modeling import RetentionRatioRegressor
 from src.preprocess import (
     DEFAULT_DATA_PATH,
     PROJECT_ROOT,
@@ -35,7 +37,7 @@ MODEL_PATH = MODELS_DIR / "price_predictor.joblib"
 METRICS_PATH = MODELS_DIR / "metrics.json"
 
 
-def _make_candidates() -> dict[str, Pipeline]:
+def _make_candidates() -> dict[str, BaseEstimator | Pipeline]:
     return {
         "Linear Regression": Pipeline(
             [
@@ -74,6 +76,14 @@ def _make_candidates() -> dict[str, Pipeline]:
                 ),
             ]
         ),
+        "Random Forest (Retention Ratio)": RetentionRatioRegressor(
+            regressor=Pipeline(
+                [
+                    ("preprocess", build_preprocessor(scale_numeric=False)),
+                    ("model", RandomForestRegressor(n_estimators=200, random_state=42, n_jobs=1)),
+                ]
+            )
+        ),
         "Gradient Boosting": Pipeline(
             [
                 ("preprocess", build_preprocessor(scale_numeric=False)),
@@ -92,6 +102,14 @@ def _make_candidates() -> dict[str, Pipeline]:
                     ),
                 ),
             ]
+        ),
+        "Gradient Boosting (Retention Ratio)": RetentionRatioRegressor(
+            regressor=Pipeline(
+                [
+                    ("preprocess", build_preprocessor(scale_numeric=False)),
+                    ("model", GradientBoostingRegressor(random_state=42)),
+                ]
+            )
         ),
     }
 
@@ -122,25 +140,26 @@ def evaluate_models_cv(X: pd.DataFrame, y: pd.Series, n_splits: int = 5) -> pd.D
     return pd.DataFrame(rows).sort_values("cv_rmse_mean").reset_index(drop=True)
 
 
-def tune_random_forest(X_train: pd.DataFrame, y_train: pd.Series) -> tuple[Pipeline, dict]:
-    """Tune a RandomForestRegressor pipeline with RandomizedSearchCV."""
-    pipeline = Pipeline(
+def tune_random_forest(X_train: pd.DataFrame, y_train: pd.Series) -> tuple[RetentionRatioRegressor, dict]:
+    """Tune a scale-invariant RetentionRatio RandomForest pipeline with RandomizedSearchCV."""
+    inner_pipeline = Pipeline(
         [
             ("preprocess", build_preprocessor(scale_numeric=False)),
             ("model", RandomForestRegressor(random_state=42, n_jobs=1)),
         ]
     )
+    wrapper = RetentionRatioRegressor(regressor=inner_pipeline)
     param_distributions = {
-        "model__n_estimators": [150, 250, 400, 600],
-        "model__max_depth": [None, 8, 12, 16, 24],
-        "model__min_samples_split": [2, 4, 6],
-        "model__min_samples_leaf": [1, 2, 3],
-        "model__max_features": [1.0, "sqrt", 0.7],
+        "regressor__model__n_estimators": [150, 250, 400, 600],
+        "regressor__model__max_depth": [None, 8, 12, 16, 24],
+        "regressor__model__min_samples_split": [2, 4, 6],
+        "regressor__model__min_samples_leaf": [1, 2, 3],
+        "regressor__model__max_features": [1.0, "sqrt", 0.7],
     }
 
     cv = KFold(n_splits=5, shuffle=True, random_state=42)
     search = RandomizedSearchCV(
-        pipeline,
+        wrapper,
         param_distributions=param_distributions,
         n_iter=25,
         scoring="neg_root_mean_squared_error",
@@ -177,7 +196,7 @@ def save_eda_plots(df_raw: pd.DataFrame) -> None:
     plt.close()
 
 
-def save_evaluation_plots(model: Pipeline, X_test: pd.DataFrame, y_test: pd.Series, y_pred: np.ndarray) -> None:
+def save_evaluation_plots(model, X_test: pd.DataFrame, y_test: pd.Series, y_pred: np.ndarray) -> None:
     """Generate and save model evaluation and feature importance charts."""
     ASSETS_DIR.mkdir(parents=True, exist_ok=True)
     sns.set_theme(style="whitegrid")
@@ -190,7 +209,7 @@ def save_evaluation_plots(model: Pipeline, X_test: pd.DataFrame, y_test: pd.Seri
     plt.plot([low, high], [low, high], color="crimson", linestyle="--", label="Ideal Fit")
     plt.xlabel("Actual Selling Price (Lakhs)")
     plt.ylabel("Predicted Selling Price (Lakhs)")
-    plt.title("Actual vs Predicted Selling Prices")
+    plt.title("Actual vs Predicted Selling Prices (Retention Ratio RF)")
     plt.legend()
     plt.tight_layout()
     plt.savefig(ASSETS_DIR / "actual_vs_predicted.png", dpi=150)
@@ -203,22 +222,23 @@ def save_evaluation_plots(model: Pipeline, X_test: pd.DataFrame, y_test: pd.Seri
     plt.axhline(0, color="crimson", linestyle="--")
     plt.xlabel("Predicted Selling Price (Lakhs)")
     plt.ylabel("Residual (Actual - Predicted)")
-    plt.title("Residuals vs Predicted Prices")
+    plt.title("Residuals vs Predicted Prices (Retention Ratio RF)")
     plt.tight_layout()
     plt.savefig(ASSETS_DIR / "residuals.png", dpi=150)
     plt.close()
 
     # Feature importance (top 15)
-    estimator = model.named_steps["model"]
+    inner = model.regressor_ if isinstance(model, RetentionRatioRegressor) else model
+    estimator = inner.named_steps["model"]
     if isinstance(estimator, TransformedTargetRegressor):
         estimator = estimator.regressor_
     if hasattr(estimator, "feature_importances_"):
-        feature_names = model.named_steps["preprocess"].get_feature_names_out()
+        feature_names = inner.named_steps["preprocess"].get_feature_names_out()
         importances = pd.Series(estimator.feature_importances_, index=feature_names)
         top = importances.sort_values(ascending=True).tail(15)
         plt.figure(figsize=(9, 6))
         top.plot(kind="barh")
-        plt.title("Top 15 Feature Importances")
+        plt.title("Top 15 Feature Importances (Retention Ratio RF)")
         plt.xlabel("Importance")
         plt.tight_layout()
         plt.savefig(ASSETS_DIR / "feature_importance.png", dpi=150)
@@ -262,7 +282,7 @@ def train_and_save(data_path: Path | str = DEFAULT_DATA_PATH) -> dict:
         "reference_year": REFERENCE_YEAR,
         "rows_raw": int(len(df_raw)),
         "rows_clean": int(len(df_clean)),
-        "best_model": "Tuned RandomForestRegressor",
+        "best_model": "Tuned RandomForestRegressor (Retention Ratio)",
         "best_params": best_params,
         "holdout_metrics": holdout_metrics,
         "cv_comparison": cv_results.to_dict(orient="records"),

@@ -13,6 +13,7 @@ from sklearn.compose import TransformedTargetRegressor
 from sklearn.ensemble import RandomForestRegressor
 from sklearn.pipeline import Pipeline
 
+from src.modeling import RetentionRatioRegressor
 from src.preprocess import (
     CATEGORICAL_FEATURES,
     NUMERIC_FEATURES,
@@ -43,7 +44,7 @@ def _prepare_single_input(record: dict[str, Any], reference_year: int = REFERENC
 def predict_with_interval(
     record: dict[str, Any],
     *,
-    model: Pipeline | None = None,
+    model: RetentionRatioRegressor | Pipeline | None = None,
     model_path: Path | str = DEFAULT_MODEL_PATH,
     reference_year: int = REFERENCE_YEAR,
 ) -> dict[str, float | None]:
@@ -55,18 +56,21 @@ def predict_with_interval(
     low_pred: float | None = None
     high_pred: float | None = None
 
-    estimator = pipeline.named_steps.get("model")
-    is_log_target = isinstance(estimator, TransformedTargetRegressor)
-    base_estimator = estimator.regressor_ if is_log_target else estimator
+    if isinstance(pipeline, RetentionRatioRegressor):
+        low_pred, high_pred = pipeline.predict_interval(X_input, low_pct=10.0, high_pct=90.0)
+    else:
+        estimator = pipeline.named_steps.get("model")
+        is_log_target = isinstance(estimator, TransformedTargetRegressor)
+        base_estimator = estimator.regressor_ if is_log_target else estimator
 
-    if isinstance(base_estimator, RandomForestRegressor):
-        X_transformed = pipeline.named_steps["preprocess"].transform(X_input)
-        tree_preds = np.array([tree.predict(X_transformed)[0] for tree in base_estimator.estimators_])
-        if is_log_target:
-            tree_preds = np.expm1(tree_preds)
-        tree_preds = np.clip(tree_preds, 0.0, None)
-        low_pred = float(np.percentile(tree_preds, 10))
-        high_pred = float(np.percentile(tree_preds, 90))
+        if isinstance(base_estimator, RandomForestRegressor):
+            X_transformed = pipeline.named_steps["preprocess"].transform(X_input)
+            tree_preds = np.array([tree.predict(X_transformed)[0] for tree in base_estimator.estimators_])
+            if is_log_target:
+                tree_preds = np.expm1(tree_preds)
+            tree_preds = np.clip(tree_preds, 0.0, None)
+            low_pred = float(np.percentile(tree_preds, 10))
+            high_pred = float(np.percentile(tree_preds, 90))
 
     return {
         "predicted_price_lakhs": round(point_pred, 2),

@@ -16,6 +16,7 @@ if str(PROJECT_ROOT) not in sys.path:
 from sklearn.ensemble import RandomForestRegressor
 from sklearn.pipeline import Pipeline
 
+from src.modeling import RetentionRatioRegressor
 from src.predict import DEFAULT_MODEL_PATH, load_model, predict_with_interval
 from src.preprocess import (
     DEFAULT_DATA_PATH,
@@ -34,24 +35,23 @@ st.set_page_config(page_title="Used Vehicle Price Predictor", page_icon="🚗", 
 
 
 @st.cache_resource
-def get_model() -> Pipeline:
-    """Load persisted model if available, otherwise fit a single-threaded RF pipeline in <1s."""
+def get_model() -> RetentionRatioRegressor | Pipeline:
+    """Load persisted model if available, otherwise fit a single-threaded retention-ratio RF in <1s."""
     if DEFAULT_MODEL_PATH.exists():
         return load_model(DEFAULT_MODEL_PATH)
 
     df_clean = clean_data(load_raw_data(DEFAULT_DATA_PATH))
     X, y = prepare_features_and_target(df_clean, reference_year=REFERENCE_YEAR)
 
-    # Best hyperparameters found via 5-fold RandomizedSearchCV (models/metrics.json)
-    pipeline = Pipeline(
+    inner_pipeline = Pipeline(
         [
             ("preprocess", build_preprocessor(scale_numeric=False)),
             (
                 "model",
                 RandomForestRegressor(
-                    n_estimators=250,
-                    max_depth=8,
-                    min_samples_split=6,
+                    n_estimators=400,
+                    max_depth=None,
+                    min_samples_split=4,
                     min_samples_leaf=1,
                     max_features=1.0,
                     random_state=42,
@@ -60,8 +60,9 @@ def get_model() -> Pipeline:
             ),
         ]
     )
-    pipeline.fit(X, y)
-    return pipeline
+    model = RetentionRatioRegressor(regressor=inner_pipeline)
+    model.fit(X, y)
+    return model
 
 
 @st.cache_data

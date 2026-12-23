@@ -26,22 +26,35 @@ An end-to-end machine learning project that predicts the **resale selling price*
 
 ## 📊 Verified Results (from GitHub Actions CI)
 
-### 5-Fold Cross-Validation Comparison (`298` clean rows)
+### Before vs. After: Scale-Invariant Retention Ratio Target
+
+Predicting `Selling_Price / Present_Price` instead of raw lakhs via `RetentionRatioRegressor` (in `src/modeling.py`) eliminated luxury-SUV distortion and slashed error across every metric:
+
+| Metric | Raw Price RF (Before) | Retention Ratio RF (After) | Change |
+| --- | ---: | ---: | --- |
+| **5-Fold CV R²** | 0.834 ± 0.190 | **0.974 ± 0.013** | **+0.140** |
+| **5-Fold CV RMSE** | 1.79 ± 1.13 L | **0.74 ± 0.15 L** | **−58%** |
+| **5-Fold CV MAE** | 0.83 L | **0.48 L** | **−42%** |
+| **Holdout R² (20% split)** | 0.450 | **0.960** | **+0.510** |
+| **Holdout RMSE** | 3.86 L | **1.04 L** | **−73%** |
+| **Holdout MAE** | 1.62 L | **0.63 L** | **−61%** |
+| **Holdout MAPE** | 44.0% | **18.5%** | **−25.5 pts** |
+
+### 5-Fold Cross-Validation Comparison (`298` clean rows, 9 models)
 
 | Model | CV RMSE (mean ± std) | CV MAE | CV R² (mean ± std) |
 | --- | ---: | ---: | ---: |
-| **Gradient Boosting** | **1.55 ± 0.95** | 0.75 | 0.880 ± 0.125 |
-| **Gradient Boosting (Log Target)** | 1.58 ± 0.90 | **0.70** | **0.884 ± 0.098** |
-| Decision Tree | 1.63 ± 0.69 | 0.88 | 0.884 ± 0.075 |
-| Random Forest | 1.79 ± 1.15 | 0.83 | 0.832 ± 0.195 |
-| Random Forest (Log Target) | 1.81 ± 1.16 | 0.80 | 0.833 ± 0.178 |
+| **Random Forest (Retention Ratio)** | **0.74 ± 0.15** | **0.48** | **0.974 ± 0.013** |
+| **Gradient Boosting (Retention Ratio)** | 0.79 ± 0.09 | 0.51 | 0.972 ± 0.011 |
+| Gradient Boosting (Log Target) | 1.55 ± 0.89 | 0.69 | 0.888 ± 0.095 |
+| Gradient Boosting | 1.56 ± 0.94 | 0.75 | 0.879 ± 0.124 |
+| Random Forest | 1.79 ± 1.13 | 0.83 | 0.834 ± 0.190 |
+| Random Forest (Log Target) | 1.80 ± 1.14 | 0.80 | 0.837 ± 0.169 |
 | Ridge | 1.88 ± 0.57 | 1.17 | 0.851 ± 0.061 |
 | Linear Regression | 1.90 ± 0.60 | 1.19 | 0.847 ± 0.066 |
+| Decision Tree | 2.12 ± 0.68 | 1.01 | 0.803 ± 0.103 |
 
-> **Key takeaways:**
-> - **Gradient Boosting (Log Target)** achieves the lowest MAE (**0.70 L**) and highest R² (**0.884 ± 0.098**) across 5 folds, outperforming default Random Forest (RMSE `1.79`, R² `0.832`).
-> - On the single 20% holdout split (`60` rows), the tuned Random Forest (`n_estimators=250`, `max_depth=8`, `min_samples_split=6`, `min_samples_leaf=1`, `max_features=1.0`) scored **RMSE `3.86` L**, **MAE `1.62` L**, **MAPE `44.0%`**, and **R² `0.450`**.
-> - Inspecting the plots below explains why a single 60-row split swings so sharply: predictions below ~13 L hug the ideal line closely, while **a handful of high-value Toyota outliers** (including the single `land cruiser` at `92.6` L ex-showroom) dominate squared error and pull predictions for older sedans toward ~18 L. This highlights both why **5-fold CV is more trustworthy than a single split** and why **training on a larger dataset** (or predicting depreciation ratio `Selling_Price / Present_Price`) is the highest-impact next step.
+> **Tuned Holdout Model:** `RandomForestRegressor` wrapped in `RetentionRatioRegressor` (`n_estimators=400`, `max_depth=None`, `min_samples_split=4`, `min_samples_leaf=1`, `max_features=1.0`) achieves **R² `0.960`**, **RMSE `1.04` L**, **MAE `0.63` L**, and **MAPE `18.5%`** on the 60-row holdout split — predicting every price band from ₹0.2 L scooters up to ₹33 L SUVs tightly along the diagonal.
 
 ### Visualizations
 
@@ -91,6 +104,7 @@ CodeAlpha_price-prediction/
 │   └── metrics.json           # 5-fold CV comparison & holdout metrics
 ├── src/
 │   ├── __init__.py
+│   ├── modeling.py            # Scale-invariant RetentionRatioRegressor wrapper
 │   ├── preprocess.py          # Cleaning, feature engineering, ColumnTransformer
 │   ├── train.py               # CV comparison, tuning, plots, joblib export
 │   └── predict.py             # CLI & reusable inference with RF range
