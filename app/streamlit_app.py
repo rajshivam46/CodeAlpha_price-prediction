@@ -72,6 +72,13 @@ st.markdown(
         color: rgba(248, 250, 252, 0.88);
         line-height: 1.45;
       }
+      .hero-card code {
+        background: rgba(255, 255, 255, 0.18);
+        color: #ffffff;
+        padding: 0.1rem 0.4rem;
+        border-radius: 6px;
+        font-size: 0.88em;
+      }
       .badge-row {
         display: flex;
         flex-wrap: wrap;
@@ -370,7 +377,7 @@ k2.markdown(
     render_kpi_card(
         "Tree Price Range",
         range_str,
-        "10th–90th percentile across 400 trees",
+        "10th–90th pct · 400 trees",
         accent="accent-emerald",
     ),
     unsafe_allow_html=True,
