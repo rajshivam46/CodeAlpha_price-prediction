@@ -1,5 +1,10 @@
 # 🚗 Used Vehicle Price Prediction
 
+[![CI](https://github.com/rajshivam46/CodeAlpha_price-prediction/actions/workflows/ci.yml/badge.svg)](https://github.com/rajshivam46/CodeAlpha_price-prediction/actions/workflows/ci.yml)
+[![Streamlit App](https://static.streamlit.io/badges/streamlit_badge_black_white.svg)](https://codealphaprice-prediction-8qogjvaiqngmywozrjluhw.streamlit.app)
+
+**[Live Demo →](https://codealphaprice-prediction-8qogjvaiqngmywozrjluhw.streamlit.app)**
+
 An end-to-end machine learning project that predicts the **resale selling price** (in INR Lakhs) of used cars and two-wheelers using a modular, leakage-safe `scikit-learn` pipeline, 5-fold cross-validation model comparison, hyperparameter tuning, saved evaluation plots, and an interactive Streamlit web app.
 
 ---
