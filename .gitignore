@@ -1,0 +1,17 @@
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+.venv/
+venv/
+env/
+.pytest_cache/
+
+# Model artifacts (uncomment if you prefer not to commit large binaries)
+# models/*.joblib
+
+# IDEs & OS
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
