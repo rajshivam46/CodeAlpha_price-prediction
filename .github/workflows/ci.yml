@@ -30,3 +30,11 @@ jobs:
         run: |
           python -m src.train
           python -m src.predict --car-name "swift" --year 2016 --present-price 7.5 --driven-kms 32000 --fuel-type Petrol --selling-type Dealer --transmission Manual --owner 0
+
+      - name: Upload trained metrics and plots
+        uses: actions/upload-artifact@v4
+        with:
+          name: training-outputs
+          path: |
+            models/metrics.json
+            assets/*.png
