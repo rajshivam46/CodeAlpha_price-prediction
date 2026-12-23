@@ -58,7 +58,7 @@ def _make_candidates() -> dict[str, Pipeline]:
         "Random Forest": Pipeline(
             [
                 ("preprocess", build_preprocessor(scale_numeric=False)),
-                ("model", RandomForestRegressor(n_estimators=200, random_state=42, n_jobs=-1)),
+                ("model", RandomForestRegressor(n_estimators=200, random_state=42, n_jobs=1)),
             ]
         ),
         "Random Forest (Log Target)": Pipeline(
@@ -67,7 +67,7 @@ def _make_candidates() -> dict[str, Pipeline]:
                 (
                     "model",
                     TransformedTargetRegressor(
-                        regressor=RandomForestRegressor(n_estimators=200, random_state=42, n_jobs=-1),
+                        regressor=RandomForestRegressor(n_estimators=200, random_state=42, n_jobs=1),
                         func=np.log1p,
                         inverse_func=np.expm1,
                     ),
@@ -127,7 +127,7 @@ def tune_random_forest(X_train: pd.DataFrame, y_train: pd.Series) -> tuple[Pipel
     pipeline = Pipeline(
         [
             ("preprocess", build_preprocessor(scale_numeric=False)),
-            ("model", RandomForestRegressor(random_state=42, n_jobs=-1)),
+            ("model", RandomForestRegressor(random_state=42, n_jobs=1)),
         ]
     )
     param_distributions = {

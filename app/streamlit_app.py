@@ -13,8 +13,19 @@ PROJECT_ROOT = Path(__file__).resolve().parent.parent
 if str(PROJECT_ROOT) not in sys.path:
     sys.path.insert(0, str(PROJECT_ROOT))
 
+from sklearn.ensemble import RandomForestRegressor
+from sklearn.pipeline import Pipeline
+
 from src.predict import DEFAULT_MODEL_PATH, load_model, predict_with_interval
-from src.preprocess import DEFAULT_DATA_PATH, REFERENCE_YEAR, clean_data, infer_vehicle_type_and_brand, load_raw_data
+from src.preprocess import (
+    DEFAULT_DATA_PATH,
+    REFERENCE_YEAR,
+    build_preprocessor,
+    clean_data,
+    infer_vehicle_type_and_brand,
+    load_raw_data,
+    prepare_features_and_target,
+)
 
 METRICS_PATH = PROJECT_ROOT / "models" / "metrics.json"
 ASSETS_DIR = PROJECT_ROOT / "assets"
@@ -23,8 +34,34 @@ st.set_page_config(page_title="Used Vehicle Price Predictor", page_icon="🚗", 
 
 
 @st.cache_resource
-def get_model():
-    return load_model(DEFAULT_MODEL_PATH)
+def get_model() -> Pipeline:
+    """Load persisted model if available, otherwise fit a single-threaded RF pipeline in <1s."""
+    if DEFAULT_MODEL_PATH.exists():
+        return load_model(DEFAULT_MODEL_PATH)
+
+    df_clean = clean_data(load_raw_data(DEFAULT_DATA_PATH))
+    X, y = prepare_features_and_target(df_clean, reference_year=REFERENCE_YEAR)
+
+    # Best hyperparameters found via 5-fold RandomizedSearchCV (models/metrics.json)
+    pipeline = Pipeline(
+        [
+            ("preprocess", build_preprocessor(scale_numeric=False)),
+            (
+                "model",
+                RandomForestRegressor(
+                    n_estimators=250,
+                    max_depth=8,
+                    min_samples_split=6,
+                    min_samples_leaf=1,
+                    max_features=1.0,
+                    random_state=42,
+                    n_jobs=1,
+                ),
+            ),
+        ]
+    )
+    pipeline.fit(X, y)
+    return pipeline
 
 
 @st.cache_data
@@ -38,15 +75,6 @@ st.caption(
     f"Predict resale value (in INR Lakhs) for cars and two-wheelers using a tuned scikit-learn "
     f"Random Forest pipeline (dataset reference year: {REFERENCE_YEAR})."
 )
-
-if not DEFAULT_MODEL_PATH.exists():
-    import os
-
-    os.environ.setdefault("MPLBACKEND", "Agg")
-    with st.spinner("First-time setup: training vehicle price model (takes ~15–25 seconds)..."):
-        from src.train import train_and_save
-
-        train_and_save()
 
 model = get_model()
 sample_names = get_sample_names()
