@@ -1,11 +1,11 @@
-# 🚗 Used Vehicle Price Prediction
+# 🚗 AutoValue AI · Vehicle Price Dashboard
 
 [![CI](https://github.com/rajshivam46/CodeAlpha_price-prediction/actions/workflows/ci.yml/badge.svg)](https://github.com/rajshivam46/CodeAlpha_price-prediction/actions/workflows/ci.yml)
 [![Streamlit App](https://static.streamlit.io/badges/streamlit_badge_black_white.svg)](https://codealphaprice-prediction-8qogjvaiqngmywozrjluhw.streamlit.app)
 
-**[Live Demo →](https://codealphaprice-prediction-8qogjvaiqngmywozrjluhw.streamlit.app)**
+**[🚀 Open Live Dashboard →](https://codealphaprice-prediction-8qogjvaiqngmywozrjluhw.streamlit.app)**
 
-An end-to-end machine learning project that predicts the **resale selling price** (in INR Lakhs) of used cars and two-wheelers using a modular, leakage-safe `scikit-learn` pipeline, 5-fold cross-validation model comparison, hyperparameter tuning, saved evaluation plots, and an interactive Streamlit web app.
+An end-to-end machine learning project and interactive **Streamlit dashboard** that predicts the **resale selling price** (in INR Lakhs) of used cars and two-wheelers using a scale-invariant **Retention Ratio Random Forest** pipeline (`CV R² 0.974`, `Holdout R² 0.960`), 5-fold cross-validation across 9 models, hyperparameter tuning, saved evaluation plots, CLI inference, unit tests, and GitHub Actions CI.
 
 ---
 
@@ -19,7 +19,13 @@ An end-to-end machine learning project that predicts the **resale selling price*
 - **Hyperparameter tuning** — `RandomizedSearchCV` on `RandomForestRegressor`
 - **Multiple metrics** — RMSE, MAE, MAPE, and R² exported to `models/metrics.json`
 - **Saved charts** — correlation heatmap, price by type/fuel boxplot, actual vs. predicted, residuals, and top-15 feature importances in `assets/`
-- **CLI + Streamlit app** — includes 10th–90th percentile uncertainty range across Random Forest trees
+- **Interactive Streamlit Dashboard (`app/streamlit_app.py`)**:
+  - Gradient hero banner with live dataset & model accuracy badges
+  - 4 KPI cards (**Estimated Resale Price**, **Tree Price Range** across 400 trees, **Value Retained %**, **Usage Intensity km/yr**)
+  - **📊 Valuation & Depreciation:** interactive projected depreciation curve (with shaded 10th–90th pct band) & top 5 closest comparable real listings
+  - **🔍 Market Explorer:** live Vehicle Type, Fuel Type, and Year Range filters, interactive Altair **Ex-Showroom vs Resale Price** scatter plot, and **Average Value Retained by Brand** bar chart
+  - **🏆 Model Benchmarks:** holdout KPI cards, 9-model 5-fold CV R² chart, and formatted comparison table
+  - **🖼️ Diagnostic Plots:** 2-column gallery of all 5 CI-generated EDA & evaluation charts
 - **Automated testing & CI** — `pytest` suite, training check, and CLI prediction smoke test run on every push/PR via GitHub Actions
 
 ---
