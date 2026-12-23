@@ -34,7 +34,7 @@ ASSETS_DIR = PROJECT_ROOT / "assets"
 REPO_URL = "https://github.com/rajshivam46/CodeAlpha_price-prediction"
 
 st.set_page_config(
-    page_title="AutoValue AI · Vehicle Price Dashboard",
+    page_title="WorthMyRide · Used Car & Bike Price Predictor",
     page_icon="🚗",
     layout="wide",
     initial_sidebar_state="expanded",
@@ -274,9 +274,9 @@ holdout_r2_badge = f"Holdout R² {metrics_summary['holdout_metrics']['r2']:.3f}"
 st.markdown(
     f"""
     <div class="hero-card">
-      <div class="hero-title">🚗 AutoValue AI · Vehicle Price Dashboard</div>
+      <div class="hero-title">🚗 WorthMyRide</div>
       <div class="hero-subtitle">
-        Instant resale valuation for used cars &amp; two-wheelers powered by a scale-invariant
+        Used car &amp; bike resale price predictor powered by a scale-invariant
         <strong>Retention Ratio Random Forest</strong> (predicts <code>Selling_Price / Present_Price</code>).
       </div>
       <div class="badge-row">

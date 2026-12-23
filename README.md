@@ -1,4 +1,4 @@
-# 🚗 AutoValue AI · Vehicle Price Dashboard
+# 🚗 WorthMyRide — Used Car & Bike Price Predictor
 
 [![CI](https://github.com/rajshivam46/CodeAlpha_price-prediction/actions/workflows/ci.yml/badge.svg)](https://github.com/rajshivam46/CodeAlpha_price-prediction/actions/workflows/ci.yml)
 [![Streamlit App](https://static.streamlit.io/badges/streamlit_badge_black_white.svg)](https://codealphaprice-prediction-8qogjvaiqngmywozrjluhw.streamlit.app)
