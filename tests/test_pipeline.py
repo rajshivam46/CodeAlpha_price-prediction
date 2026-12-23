@@ -6,6 +6,7 @@ import numpy as np
 from sklearn.ensemble import RandomForestRegressor
 from sklearn.pipeline import Pipeline
 
+from src.modeling import RetentionRatioRegressor
 from src.predict import predict_with_interval
 from src.preprocess import (
     DEFAULT_DATA_PATH,
@@ -72,3 +73,35 @@ def test_pipeline_handles_unseen_categories_and_returns_interval() -> None:
     assert result["range_low_lakhs"] is not None
     assert result["range_high_lakhs"] is not None
     assert result["range_low_lakhs"] <= result["range_high_lakhs"]
+
+
+def test_retention_ratio_regressor_scales_with_present_price() -> None:
+    cleaned = clean_data(load_raw_data(DEFAULT_DATA_PATH))
+    X, y = prepare_features_and_target(cleaned)
+
+    model = RetentionRatioRegressor(
+        regressor=Pipeline(
+            [
+                ("preprocess", build_preprocessor(scale_numeric=False)),
+                ("model", RandomForestRegressor(n_estimators=30, random_state=42)),
+            ]
+        )
+    )
+    model.fit(X, y)
+
+    luxury_record = {
+        "Car_Name": "land cruiser",
+        "Year": 2015,
+        "Present_Price": 90.0,
+        "Driven_kms": 25_000,
+        "Fuel_Type": "Diesel",
+        "Selling_type": "Dealer",
+        "Transmission": "Automatic",
+        "Owner": 0,
+    }
+    res = predict_with_interval(luxury_record, model=model)
+    assert np.isfinite(res["predicted_price_lakhs"])
+    assert res["predicted_price_lakhs"] > 35.0
+    assert res["range_low_lakhs"] is not None
+    assert res["range_high_lakhs"] is not None
+    assert res["range_low_lakhs"] <= res["range_high_lakhs"]
