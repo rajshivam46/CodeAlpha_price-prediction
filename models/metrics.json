@@ -1,0 +1,77 @@
+{
+  "reference_year": 2018,
+  "rows_raw": 301,
+  "rows_clean": 298,
+  "best_model": "Tuned RandomForestRegressor",
+  "best_params": {
+    "model__n_estimators": 250,
+    "model__min_samples_split": 6,
+    "model__min_samples_leaf": 1,
+    "model__max_features": 1.0,
+    "model__max_depth": 8
+  },
+  "holdout_metrics": {
+    "rmse": 3.8616922850616544,
+    "mae": 1.6176426392776784,
+    "mape": 0.44024074940365016,
+    "r2": 0.4497888170896063
+  },
+  "cv_comparison": [
+    {
+      "model": "Gradient Boosting",
+      "cv_rmse_mean": 1.5476647544235884,
+      "cv_rmse_std": 0.9470331363817862,
+      "cv_mae_mean": 0.7465377034031873,
+      "cv_r2_mean": 0.8795532814393372,
+      "cv_r2_std": 0.12505828002136424
+    },
+    {
+      "model": "Gradient Boosting (Log Target)",
+      "cv_rmse_mean": 1.5784036599797584,
+      "cv_rmse_std": 0.8989176202597595,
+      "cv_mae_mean": 0.6996416771178968,
+      "cv_r2_mean": 0.8841121307561913,
+      "cv_r2_std": 0.0976650338830075
+    },
+    {
+      "model": "Decision Tree",
+      "cv_rmse_mean": 1.6288203697411732,
+      "cv_rmse_std": 0.6912964278360101,
+      "cv_mae_mean": 0.8797734463276836,
+      "cv_r2_mean": 0.883509363577302,
+      "cv_r2_std": 0.07491719772517043
+    },
+    {
+      "model": "Random Forest",
+      "cv_rmse_mean": 1.7930791854357022,
+      "cv_rmse_std": 1.1481150210405837,
+      "cv_mae_mean": 0.829516731638418,
+      "cv_r2_mean": 0.8319020363223423,
+      "cv_r2_std": 0.1947599291112108
+    },
+    {
+      "model": "Random Forest (Log Target)",
+      "cv_rmse_mean": 1.8112070604583916,
+      "cv_rmse_std": 1.1580502388215095,
+      "cv_mae_mean": 0.8025322426712472,
+      "cv_r2_mean": 0.8326987227132909,
+      "cv_r2_std": 0.17756518139704083
+    },
+    {
+      "model": "Ridge",
+      "cv_rmse_mean": 1.8795110190237623,
+      "cv_rmse_std": 0.5726126634676919,
+      "cv_mae_mean": 1.1731396811876025,
+      "cv_r2_mean": 0.8513910311135622,
+      "cv_r2_std": 0.06131637281282091
+    },
+    {
+      "model": "Linear Regression",
+      "cv_rmse_mean": 1.9038663846503892,
+      "cv_rmse_std": 0.6033397440170156,
+      "cv_mae_mean": 1.1894320037200516,
+      "cv_r2_mean": 0.8471876737198905,
+      "cv_r2_std": 0.06639435554712428
+    }
+  ]
+}

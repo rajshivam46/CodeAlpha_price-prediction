@@ -7,15 +7,48 @@ An end-to-end machine learning project that predicts the **resale selling price*
 ## ✨ What's Included
 
 - **Relative, reproducible data loading** from `data/car_data.csv` (no hardcoded local paths)
-- **Data cleaning & outlier handling** — normalizes whitespace, drops exact duplicates (2 rows), and filters extreme mileage outliers (`> 300,000` km)
-- **Feature engineering** — infers `Vehicle_Type` (`Car` vs. `Two-Wheeler`) and normalized `Brand` from `Car_Name`, instead of one-hot encoding all 98 unique model names; adds `Vehicle_Age` and `Kms_per_Year`
+- **Data cleaning & outlier handling** — normalizes whitespace, drops exact duplicates (2 rows), and filters extreme mileage outliers (`> 300,000` km → **298 clean rows**)
+- **Feature engineering** — infers `Vehicle_Type` (`Car` vs. `Two-Wheeler`) and normalized `Brand` from `Car_Name` (37 cars + 61 two-wheelers, **0 unmapped**), instead of one-hot encoding all 98 unique model names; adds `Vehicle_Age` and `Kms_per_Year`
 - **Leakage-safe preprocessing** — `ColumnTransformer` + `Pipeline` with `OneHotEncoder(handle_unknown="ignore")` so unseen categories never crash inference
 - **Model comparison (5-fold CV)** — benchmarks Linear Regression, Ridge, Decision Tree, Random Forest, and Gradient Boosting (with and without `log1p` target transform)
 - **Hyperparameter tuning** — `RandomizedSearchCV` on `RandomForestRegressor`
-- **Multiple metrics** — RMSE, MAE, MAPE, and R² saved to `models/metrics.json`
+- **Multiple metrics** — RMSE, MAE, MAPE, and R² exported to `models/metrics.json`
 - **Saved charts** — correlation heatmap, price by type/fuel boxplot, actual vs. predicted, residuals, and top-15 feature importances in `assets/`
 - **CLI + Streamlit app** — includes 10th–90th percentile uncertainty range across Random Forest trees
-- **Automated testing & CI** — `pytest` suite run via GitHub Actions
+- **Automated testing & CI** — `pytest` suite, training check, and CLI prediction smoke test run on every push/PR via GitHub Actions
+
+---
+
+## 📊 Verified Results (from GitHub Actions CI)
+
+### 5-Fold Cross-Validation Comparison (`298` clean rows)
+
+| Model | CV RMSE (mean ± std) | CV MAE | CV R² (mean ± std) |
+| --- | ---: | ---: | ---: |
+| **Gradient Boosting** | **1.55 ± 0.95** | 0.75 | 0.880 ± 0.125 |
+| **Gradient Boosting (Log Target)** | 1.58 ± 0.90 | **0.70** | **0.884 ± 0.098** |
+| Decision Tree | 1.63 ± 0.69 | 0.88 | 0.884 ± 0.075 |
+| Random Forest | 1.79 ± 1.15 | 0.83 | 0.832 ± 0.195 |
+| Random Forest (Log Target) | 1.81 ± 1.16 | 0.80 | 0.833 ± 0.178 |
+| Ridge | 1.88 ± 0.57 | 1.17 | 0.851 ± 0.061 |
+| Linear Regression | 1.90 ± 0.60 | 1.19 | 0.847 ± 0.066 |
+
+> **Key takeaways:**
+> - **Gradient Boosting (Log Target)** achieves the lowest MAE (**0.70 L**) and highest R² (**0.884 ± 0.098**) across 5 folds, outperforming default Random Forest (RMSE `1.79`, R² `0.832`).
+> - On the single 20% holdout split (`60` rows), the tuned Random Forest (`n_estimators=250`, `max_depth=8`, `min_samples_split=6`, `min_samples_leaf=1`, `max_features=1.0`) scored **RMSE `3.86` L**, **MAE `1.62` L**, **MAPE `44.0%`**, and **R² `0.450`**.
+> - Inspecting the plots below explains why a single 60-row split swings so sharply: predictions below ~13 L hug the ideal line closely, while **a handful of high-value Toyota outliers** (including the single `land cruiser` at `92.6` L ex-showroom) dominate squared error and pull predictions for older sedans toward ~18 L. This highlights both why **5-fold CV is more trustworthy than a single split** and why **training on a larger dataset** (or predicting depreciation ratio `Selling_Price / Present_Price`) is the highest-impact next step.
+
+### Visualizations
+
+| Actual vs Predicted | Residuals |
+| :---: | :---: |
+| ![Actual vs Predicted](assets/actual_vs_predicted.png) | ![Residuals](assets/residuals.png) |
+
+| Feature Importance | Correlation Heatmap |
+| :---: | :---: |
+| ![Feature Importance](assets/feature_importance.png) | ![Correlation Heatmap](assets/correlation_heatmap.png) |
+
+![Selling Price by Vehicle Type and Fuel Type](assets/price_by_type_fuel.png)
 
 ---
 
@@ -35,7 +68,7 @@ An end-to-end machine learning project that predicts the **resale selling price*
 | `Transmission` | `Manual` or `Automatic` |
 | `Owner` | Number of previous owners |
 
-> **Notes:** `CNG` (2 rows) and `Owner == 3` (1 row) are very sparse, and two-wheelers share the same file as cars (e.g., `Honda Activa 4G` at `0.51` L ex-showroom alongside `land cruiser` at `92.6` L).
+> **Data notes:** `CNG` (2 rows) and `Owner == 3` (1 row) are very sparse, and two-wheelers share the same file as cars (e.g., `Honda Activa 4G` at `0.51` L ex-showroom alongside `land cruiser` at `92.6` L).
 
 ---
 
@@ -43,13 +76,14 @@ An end-to-end machine learning project that predicts the **resale selling price*
 
 ```text
 CodeAlpha_price-prediction/
-├── .github/workflows/ci.yml   # GitHub Actions pytest workflow
+├── .github/workflows/ci.yml   # GitHub Actions: pytest, train, CLI smoke test & artifacts
 ├── app/
 │   └── streamlit_app.py       # Interactive Streamlit web app
-├── assets/                    # Generated EDA & evaluation plots
+├── assets/                    # EDA & evaluation plots
 ├── data/
 │   └── car_data.csv           # Dataset (301 rows)
-├── models/                    # Saved pipeline & metrics.json (after training)
+├── models/
+│   └── metrics.json           # 5-fold CV comparison & holdout metrics
 ├── src/
 │   ├── __init__.py
 │   ├── preprocess.py          # Cleaning, feature engineering, ColumnTransformer
@@ -59,6 +93,7 @@ CodeAlpha_price-prediction/
 │   └── test_pipeline.py       # Unit tests for preprocessing & inference
 ├── .gitignore
 ├── LICENSE
+├── pyproject.toml             # pytest config (pythonpath = ["."])
 ├── README.md
 └── requirements.txt
 ```
@@ -118,24 +153,13 @@ pytest -v
 
 ---
 
-## 📊 Results
+## 🔮 Recommended Next Steps
 
-Run `python -m src.train` to generate your local benchmark metrics in `models/metrics.json` and plots in `assets/`:
-
-- `assets/correlation_heatmap.png`
-- `assets/price_by_type_fuel.png`
-- `assets/actual_vs_predicted.png`
-- `assets/residuals.png`
-- `assets/feature_importance.png`
-
----
-
-## 🔮 Future Ideas
-
+- Switch the default saved model to **Gradient Boosting (Log Target)** or predict the **depreciation ratio** (`Selling_Price / Present_Price`) to fix luxury-SUV extrapolation
 - Expand to a larger dataset (e.g., CarDekho ~8k rows with mileage, engine CC, max power, and seats)
 - Add SHAP explanations for per-prediction feature contributions
 - Expose a FastAPI endpoint with Pydantic validation and a `Dockerfile`
-- Deploy the Streamlit app on Streamlit Community Cloud or Hugging Face Spaces
+- Deploy `app/streamlit_app.py` on Streamlit Community Cloud or Hugging Face Spaces
 
 ---
 
