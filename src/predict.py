@@ -56,9 +56,9 @@ def predict_with_interval(
     low_pred: float | None = None
     high_pred: float | None = None
 
-    if isinstance(pipeline, RetentionRatioRegressor):
+    if hasattr(pipeline, "predict_interval"):
         low_pred, high_pred = pipeline.predict_interval(X_input, low_pct=10.0, high_pct=90.0)
-    else:
+    elif hasattr(pipeline, "named_steps"):
         estimator = pipeline.named_steps.get("model")
         is_log_target = isinstance(estimator, TransformedTargetRegressor)
         base_estimator = estimator.regressor_ if is_log_target else estimator
