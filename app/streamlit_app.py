@@ -49,9 +49,9 @@ def get_model() -> RetentionRatioRegressor | Pipeline:
             (
                 "model",
                 RandomForestRegressor(
-                    n_estimators=250,
-                    max_depth=8,
-                    min_samples_split=6,
+                    n_estimators=400,
+                    max_depth=None,
+                    min_samples_split=4,
                     min_samples_leaf=1,
                     max_features=1.0,
                     random_state=42,
