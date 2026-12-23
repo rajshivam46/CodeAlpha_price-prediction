@@ -40,11 +40,13 @@ st.caption(
 )
 
 if not DEFAULT_MODEL_PATH.exists():
-    st.error(
-        "Trained model not found at `models/price_predictor.joblib`. "
-        "Run `python -m src.train` first, then refresh this page."
-    )
-    st.stop()
+    import os
+
+    os.environ.setdefault("MPLBACKEND", "Agg")
+    with st.spinner("First-time setup: training vehicle price model (takes ~15–25 seconds)..."):
+        from src.train import train_and_save
+
+        train_and_save()
 
 model = get_model()
 sample_names = get_sample_names()
